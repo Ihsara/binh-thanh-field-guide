@@ -692,8 +692,13 @@ body[data-hero="pair"] .hero .density-key { margin: 0.45rem 0 0; font-family: va
 .stage .named-compact .named-link { margin-right: 0; }
 .stage .named-compact .sep { color: var(--ink-soft); }
 .stage .pocket.has-compact.compact.nonames > .named-compact { display: none; }
-/* R31: a Vietnamese place name never breaks inside itself ("Đền Giê-ra-|đô" broke at its hyphen) */
-.stage .nb { white-space: nowrap; }
+/* R31 + v2.5.3: a Vietnamese place name never breaks inside its proper part ("Đền Giê-ra-|đô" at its hyphen, then
+   "Nguyễn Hữu | Cảnh" between syllables); the one break it allows is after its kind word ("Chùa / Pháp Quang Tự"), and
+   a pointer's numeral stays on its name's first line */
+.stage .nb, .stage-note .nb { white-space: nowrap; }
+.stage .nb .brk, .stage-note .nb .brk { white-space: normal; }
+/* ... unless the whole run fits the block's line at its width (stage.js wholeNames): then it moves down whole */
+.stage .nb.whole .brk { white-space: nowrap; }
 /* R30: page 4's door block shrinks before it hides: compact keeps the grid under the 1 link; `inline` sets the numbers
    as one wrapping run in the smallest type; only `nogrid`, the last form, drops them (the 1 link's note lists them) */
 .stage .pocket.has-compact.compact > .door-grid.keep-compact { display: grid; }

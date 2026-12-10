@@ -143,6 +143,16 @@
   }
 
   /* ---------------- the note ---------------- */
+  /** a place name kept whole, as build.py's _name (R31 + v2.5.3): a Vietnamese name's proper part never breaks, its
+      one break is after its kind word; an English label keeps its hyphenated words whole */
+  const KIND_WORDS = ["Chùa", "Đền", "Hẻm", "Đình", "Miếu", "Nhà thờ", "Chợ", "Cầu"];
+  function nameHTML(name) {
+    if (/^[\x00-\x7f]*$/.test(name)) return esc(name).replace(/\S*-\S*/g, (w) => `<span class="nb">${w}</span>`);
+    const kind = KIND_WORDS.find((k) => name.startsWith(k + " "));
+    const rest = kind ? name.slice(kind.length + 1) : name;
+    return `<span class="nb">${kind ? `${esc(kind)}<span class="brk"> </span>` : ""}<span class="pn">${esc(rest)}</span></span>`;
+  }
+
   /** an item's note: its name (+ the numeral when the notes name it) and its detail line (page 1: the address) */
   function noteHTML(r, named) {
     const c = named ? (ctx.inkNums ? "var(--ink)" : "var(--c5)") : `var(--${r.slot || "c1"})`;
@@ -151,7 +161,7 @@
     const lead = b && ctx.stageEl.querySelector(`.pockets [data-pocket="${b.name}"] .named-lead`);
     const leadHTML = lead && !lead.querySelector(".named-link") ? `<span class="note-lead">${esc(lead.textContent.trim())}</span>` : "";
     return leadHTML + (named ? `<span class="numeral" style="color: ${c}">${named.n}</span> ` : "") +
-      `<span class="note-name" style="color: ${c}">${esc(r.name).replace(/\S*-\S*/g, (w) => `<span class="nb">${w}</span>`)}</span>` +
+      `<span class="note-name" style="color: ${c}">${nameHTML(r.name)}</span>` +
       `<span class="note-address">${esc(r.detail)}</span>`;
   }
 
@@ -329,6 +339,19 @@
   };
 
   /* ---------------- desktop: the pockets ---------------- */
+  /** v2.5.3: a name that may break after its kind word ("Chùa / Pháp Quang Tự") is set whole when its whole run, its
+      pointer's numeral included, fits the block's line at this width and form: then it moves down whole, as a name
+      should; only a name longer than the line takes the kind-word break. Run at every measure (forms change sizes). */
+  function wholeNames(el) {
+    const runs = new Set([...el.querySelectorAll(".nb .brk")].map((k) => {
+      let top = k.closest(".nb");
+      for (let x = top.parentElement; x && x !== el; x = x.parentElement) if (x.classList.contains("nb")) top = x;
+      return top; }));
+    if (!runs.size) return;
+    const st = getComputedStyle(el), line = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    runs.forEach((r) => { r.classList.add("whole"); r.classList.toggle("whole", r.getBoundingClientRect().width <= line); });
+  }
+
   /** The blocks go in the page's order (stage.order; page 1: claim, bars, pair, longest, key, R18; pages 2-4: claim,
       their secondary, key, then the notes, which is how the approved S5 mocks sit).
       - Claim, bars and key take the pocket of their own size rank when it holds them, else the next free pocket by size
@@ -352,7 +375,7 @@
       el.classList.remove("placed", ...FORMS); el.removeAttribute("style");
       delete el.dataset.pocketNo; delete el.dataset.rect; delete el.dataset.form; });
     /** the block's natural height at width wd */
-    const measure = (el, wd) => { el.style.width = wd + "px"; el.style.height = ""; return Math.ceil(el.scrollHeight); };
+    const measure = (el, wd) => { el.style.width = wd + "px"; el.style.height = ""; wholeNames(el); return Math.ceil(el.scrollHeight); };
     /** the block in pocket p, in the first of `variants` that fits; null when none does */
     const fitIn = (b, el, p, variants) => {
       const pw = p[2] - p[0], ph = p[3] - p[1], wd = Math.floor(Math.min(pw, b.maxW));
